@@ -1,0 +1,51 @@
+{
+  "hosting": {
+    "base_url": "https://bio.example.com",
+    "card_path": "/c/",
+    "assets_path": "/hotlink-ok/",
+    "cloudflare_zone": "example.com",
+    "cloudflare_worker": "digital-card"
+  },
+  "profile": {
+    "full_name": "Your Full Name",
+    "first_name": "First",
+    "last_name": "Last",
+    "nickname": "Nick",
+    "title": "Cyber Security Engineering & Audit",
+    "credentials": ["MSc", "GCIH", "CISA"],
+    "bio": "Information Security, IT Audit & Risk Governance.",
+    "phone": "+65 0000 0000",
+    "whatsapp": "6500000000",
+    "email": "you@example.com",
+    "website": "https://example.com",
+    "website_label": "example.com",
+    "linkedin": "https://www.linkedin.com/in/yourhandle/",
+    "github": "https://github.com/yourhandle"
+  },
+  "photos": [
+    {
+      "label": "Primary",
+      "path": "photos/primary.jpg",
+      "crop_y": 0.25
+    },
+    {
+      "label": "Studio",
+      "path": "photos/studio.jpg",
+      "crop_y": 0.35
+    },
+    {
+      "label": "Casual",
+      "path": "photos/casual.jpg",
+      "crop_y": 0.30
+    }
+  ],
+  "pgp": {
+    "enabled": true,
+    "fingerprint": "0000 0000 0000 0000 0000 0000 0000 0000 0000 0000",
+    "public_key_file": "config/pgp_public.asc",
+    "download_filename": "pgp-public-key.asc"
+  },
+  "email_signature": {
+    "include_phone": true
+  }
+}

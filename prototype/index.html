@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Digital Card — Visual Prototype (Theme C)</title>
+  <style>
+    /* =========================================================
+       LOCKED DESIGN — MINIMALIST LIGHT (TITANIUM WHITE + HOLO)
+       ========================================================= */
+    :root {
+      --mx: 50%;
+      --my: 50%;
+      --rx: 0deg;
+      --ry: 0deg;
+      --holo-angle: 125deg;
+      --holo-opacity: 0.36;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --radius-card: 24px;
+
+      --page-bg: radial-gradient(circle at 20% 0%, #ffffff 0%, #eef0f5 55%, #e3e6ee 100%);
+      --card-bg: linear-gradient(145deg, #ffffff 0%, #f7f8fb 55%, #f1f3f8 100%);
+      --card-border: rgba(15, 23, 42, 0.1);
+      --card-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), 0 4px 16px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+      --text-primary: #111318;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #111318;
+      --btn-ghost-bg: rgba(15, 23, 42, 0.04);
+      --btn-ghost-hover: rgba(15, 23, 42, 0.09);
+      --btn-ghost-border: rgba(15, 23, 42, 0.1);
+      --pill-bg: rgba(15, 23, 42, 0.045);
+      --pill-border: rgba(15, 23, 42, 0.09);
+      --divider: rgba(15, 23, 42, 0.08);
+      --holo-gradient: linear-gradient(
+        var(--holo-angle),
+        rgba(255, 255, 255, 0) 0%,
+        rgba(147, 197, 253, 0.38) 24%,
+        rgba(216, 180, 254, 0.4) 46%,
+        rgba(253, 186, 116, 0.34) 66%,
+        rgba(110, 231, 183, 0.34) 84%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      --seal-bg: radial-gradient(circle at var(--mx) var(--my), #ffffff 0%, #e8ecf4 62%, #d8deea 100%);
+      --seal-text: #1e2433;
+      --panel-bg: rgba(255, 255, 255, 0.86);
+      --panel-border: rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--page-bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 64px;
+      gap: 32px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================
+       3D FLIPPABLE CARD STAGE
+       ========================================================= */
+    .card-stage {
+      width: 100%;
+      max-width: 400px;
+      perspective: 1400px;
+    }
+
+    .card-tilt {
+      width: 100%;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 140ms ease-out;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      min-height: 556px;
+      transform-style: preserve-3d;
+      transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-card);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+    }
+
+    .card-face--front {
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .card-face--back {
+      transform: rotateY(180deg);
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-flipper.is-flipped .card-face--front {
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-flipper.is-flipped .card-face--back {
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    /* Holographic Surface Sheen + Iridescent Border */
+    .holo-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: var(--holo-gradient);
+      mix-blend-mode: multiply;
+      opacity: calc(var(--holo-opacity) * 0.7);
+      transition: opacity 260ms ease;
+    }
+
+    .holo-border {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      padding: 1.5px;
+      pointer-events: none;
+      background: var(--holo-gradient);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.9;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* =========================================================
+       TOP ROW: MULTI-PHOTO AVATAR + HOLOGRAPHIC GCM SEAL
+       ========================================================= */
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar-btn {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      padding: 3px;
+      border: none;
+      background: var(--holo-gradient);
+      cursor: pointer;
+      transition: transform 200ms ease;
+    }
+
+    .avatar-btn:hover { transform: scale(1.04); }
+    .avatar-btn:active { transform: scale(0.97); }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #1a1d26;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .avatar-inner svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .photo-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .photo-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      opacity: 0.38;
+      transition: width 220ms ease, opacity 220ms ease, background 220ms ease;
+    }
+
+    .photo-dot.is-active {
+      width: 16px;
+      background: var(--accent);
+      opacity: 1;
+    }
+
+    .photo-caption {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Holographic Cryptographic Seal */
+    .holo-seal {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--seal-bg);
+      border: 1px solid var(--card-border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .holo-seal::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(
+        from var(--holo-angle),
+        rgba(120, 219, 255, 0.55),
+        rgba(216, 162, 255, 0.55),
+        rgba(255, 214, 153, 0.5),
+        rgba(126, 245, 206, 0.55),
+        rgba(120, 219, 255, 0.55)
+      );
+      opacity: 0.55;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    .holo-seal svg {
+      position: relative;
+      z-index: 1;
+      width: 74px;
+      height: 74px;
+      color: var(--seal-text);
+    }
+
+    /* =========================================================
+       IDENTITY BLOCK
+       ========================================================= */
+    .identity {
+      margin-bottom: 18px;
+    }
+
+    .name {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 6px;
+    }
+
+    .role {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    .certs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .cert-pill {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 8px rgba(22, 163, 74, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       PRIMARY CTA — DEEP DARK HOLOGRAPHIC FOIL BUTTON
+       ========================================================= */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      appearance: none;
+      border: 1px solid rgba(196, 181, 253, 0.28);
+      border-radius: 14px;
+      padding: 14px 18px;
+      background:
+        linear-gradient(
+          var(--holo-angle),
+          rgba(56, 189, 248, 0.22) 0%,
+          rgba(168, 85, 247, 0.26) 35%,
+          rgba(244, 114, 182, 0.16) 62%,
+          rgba(52, 211, 153, 0.22) 100%
+        ),
+        linear-gradient(135deg, #121624 0%, #1c1930 48%, #112229 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(17, 24, 39, 0.26),
+        0 1px 0 rgba(255, 255, 255, 0.16) inset;
+      transition: transform 160ms ease, box-shadow 200ms ease, filter 200ms ease;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--mx) var(--my),
+        rgba(224, 231, 255, 0.28) 0%,
+        rgba(192, 132, 252, 0.16) 28%,
+        rgba(45, 212, 191, 0.12) 52%,
+        transparent 75%
+      );
+      pointer-events: none;
+      opacity: 0.9;
+      transition: opacity 200ms ease;
+    }
+
+    .btn-primary > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow:
+        0 14px 30px rgba(30, 27, 75, 0.34),
+        0 1px 0 rgba(255, 255, 255, 0.24) inset;
+    }
+
+    .btn-primary:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--btn-ghost-border);
+      background: var(--btn-ghost-bg);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 160ms ease, transform 150ms ease;
+    }
+
+    .action-btn:hover {
+      background: var(--btn-ghost-hover);
+      transform: translateY(-1px);
+    }
+
+    .action-btn svg { width: 18px; height: 18px; opacity: 0.88; }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .domain-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .domain-link:hover { color: var(--text-primary); }
+
+    .flip-btn {
+      appearance: none;
+      border: 1px solid var(--btn-ghost-border);
+      background: var(--btn-ghost-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 160ms ease;
+    }
+
+    .flip-btn:hover { background: var(--btn-ghost-hover); }
+
+    /* =========================================================
+       BACK OF CARD (HIGH-CONTRAST QR + BIO)
+       ========================================================= */
+    .back-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .back-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .qr-frame {
+      margin: 6px auto 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      width: 212px;
+      height: 212px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .back-bio {
+      text-align: center;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      padding: 0 6px;
+    }
+
+    .back-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .back-actions .flip-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 11px 12px;
+    }
+
+    /* =========================================================
+       EMAIL SIGNATURE PREVIEW SECTION
+       ========================================================= */
+    .sig-panel {
+      width: 100%;
+      max-width: 640px;
+      border-radius: 20px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .sig-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sig-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .sig-panel-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sig-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    .ctrl-btn:hover { color: var(--text-primary); }
+    .ctrl-btn[aria-pressed="true"] {
+      background: #111318;
+      color: #ffffff;
+      border-color: #111318;
+    }
+
+    .sig-canvas {
+      border-radius: 14px;
+      padding: 22px;
+      border: 1px solid rgba(128, 128, 128, 0.2);
+      overflow-x: auto;
+      transition: background 220ms ease;
+    }
+
+    .sig-canvas[data-mail-mode="light"] {
+      background: #ffffff;
+    }
+
+    .sig-canvas[data-mail-mode="dark"] {
+      background: #1c1e24;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111318;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms ease;
+      z-index: 99;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-tilt, .ctrl-btn, .avatar-btn, .btn-primary {
+        transition: none !important;
+      }
+      .card-flipper {
+        transition: transform 280ms ease !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INTERACTIVE 3D FLIPPABLE CARD (THEME C — MINIMALIST LIGHT) -->
+  <main class="card-stage">
+    <div class="card-tilt" id="cardTilt">
+      <div class="card-flipper" id="cardFlipper">
+
+        <!-- ==================== FRONT ==================== -->
+        <section class="card-face card-face--front" aria-label="Digital card front">
+          <div class="holo-sheen" aria-hidden="true"></div>
+          <div class="holo-border" aria-hidden="true"></div>
+
+          <div class="card-content">
+            <div class="card-top">
+              <!-- Tappable Multi-Photo Avatar -->
+              <div class="avatar-wrap">
+                <button class="avatar-btn" id="avatarCycleBtn" type="button" title="Tap to cycle photos" aria-label="Cycle profile photo">
+                  <div class="avatar-inner" id="avatarSlot"></div>
+                </button>
+                <div class="photo-dots" aria-hidden="true">
+                  <span class="photo-dot is-active"></span>
+                  <span class="photo-dot"></span>
+                  <span class="photo-dot"></span>
+                </div>
+                <span class="photo-caption" id="photoCaption">Portrait · 1/3</span>
+              </div>
+
+              <!-- Holographic GCM Cryptographic Seal -->
+              <div class="holo-seal" title="AES-256-GCM Authenticated Payload">
+                <svg viewBox="0 0 100 100" fill="none" aria-label="AES-256-GCM Verified Seal">
+                  <defs>
+                    <path id="sealCircle" d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
+                  </defs>
+                  <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="2 3" />
+                  <circle cx="50" cy="50" r="27" stroke="currentColor" stroke-opacity="0.35" stroke-width="1" />
+                  <text font-size="7.4" font-weight="700" letter-spacing="1.7" fill="currentColor" fill-opacity="0.88" font-family="ui-monospace, monospace">
+                    <textPath href="#sealCircle" startOffset="3%">AES-256-GCM • VERIFIED •</textPath>
+                  </text>
+                  <path d="M50 34L61 38.8V48.5C61 55.8 56.3 61.9 50 64.5C43.7 61.9 39 55.8 39 48.5V38.8L50 34Z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.1" />
+                  <path d="M45.5 49.5L48.6 52.6L55 46" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="identity">
+              <h1 class="name">Alex Mercer</h1>
+              <p class="role">Cyber Security Engineering &amp; Audit</p>
+              <div class="certs">
+                <span class="cert-pill">MSc</span>
+                <span class="cert-pill">GCIH</span>
+                <span class="cert-pill">CISA</span>
+                <span class="cert-pill">CISSP</span>
+              </div>
+              <div class="meta-line">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Zero-Knowledge Card · Decrypted Locally</span>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="saveContactBtn" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <line x1="19" y1="8" x2="19" y2="14"/>
+                <line x1="22" y1="11" x2="16" y2="11"/>
+              </svg>
+              <span>Save Contact</span>
+            </button>
+
+            <div class="actions-grid">
+              <button class="action-btn" type="button" data-toast="Calls +1 555 010 2026">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                Call
+              </button>
+              <button class="action-btn" type="button" data-toast="Opens WhatsApp chat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                WhatsApp
+              </button>
+              <button class="action-btn" type="button" data-toast="Emails hello@example.com">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                Email
+              </button>
+              <button class="action-btn" type="button" data-toast="Opens LinkedIn profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+                LinkedIn
+              </button>
+            </div>
+
+            <div class="card-footer">
+              <a class="domain-link" href="https://example.com" target="_blank" rel="noopener noreferrer">bio.example.com ↗</a>
+              <button class="flip-btn" id="flipToBackBtn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+                Flip for QR
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== BACK ==================== -->
+        <section class="card-face card-face--back" aria-label="Digital card back">
+          <div class="holo-sheen" aria-hidden="true"></div>
+          <div class="holo-border" aria-hidden="true"></div>
+
+          <div class="card-content">
+            <div class="back-header">
+              <span class="back-tag">SCAN TO CONNECT</span>
+              <span class="cert-pill">E2E ENCRYPTED</span>
+            </div>
+
+            <!-- High-Contrast QR Plate -->
+            <div class="qr-frame" aria-label="Demo QR Code">
+              <svg viewBox="0 0 29 29" shape-rendering="crispEdges">
+                <rect width="29" height="29" fill="#ffffff"/>
+                <path fill="#0b0c10" d="M2,2h7v7h-7zM3,3v5h5v-5zM4,4h3v3h-3z"/>
+                <path fill="#0b0c10" d="M20,2h7v7h-7zM21,3v5h5v-5zM22,4h3v3h-3z"/>
+                <path fill="#0b0c10" d="M2,20h7v7h-7zM3,21v5h5v-5zM4,22h3v3h-3z"/>
+                <path fill="#0b0c10" d="M11,2h2v2h-2zM15,2h1v3h-1zM17,3h2v1h-2zM11,5h3v2h-3zM16,6h2v2h-2zM11,8h1v2h-1zM14,8h2v1h-2zM2,11h2v1h-2zM5,11h3v2h-3zM10,11h2v2h-2zM13,11h3v1h-3zM18,11h2v2h-2zM22,11h2v1h-2zM25,11h2v2h-2zM3,13h1v2h-1zM7,14h2v2h-2zM11,14h1v3h-1zM14,13h2v3h-2zM17,14h2v1h-2zM21,14h3v2h-3zM25,15h2v1h-2zM2,16h3v2h-3zM6,17h2v1h-2zM13,17h2v2h-2zM17,17h3v2h-3zM22,17h2v2h-2zM25,18h2v2h-2zM11,20h2v2h-2zM15,20h1v2h-1zM18,20h2v1h-2zM21,21h3v3h-3zM11,23h3v1h-3zM16,23h2v2h-2zM25,22h2v3h-2zM11,25h2v2h-2zM14,25h1v2h-1zM19,25h2v2h-2zM23,25h2v2h-2z"/>
+              </svg>
+            </div>
+
+            <p class="back-bio">
+              Information Security, IT Audit &amp; Risk Governance.<br />
+              Scan this QR or tap NFC to decrypt my contact card directly on your device—no app required.
+            </p>
+
+            <div class="back-actions" style="margin-top:auto;">
+              <button class="flip-btn" id="copyLinkBtn" type="button">Copy Card Link</button>
+              <button class="flip-btn" id="flipToFrontBtn" type="button">↺ Flip Back</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- TWO-COLUMN EMAIL SIGNATURE PREVIEW -->
+  <section class="sig-panel" aria-label="Email signature preview">
+    <div class="sig-panel-head">
+      <div>
+        <div class="sig-panel-title">Two-Column Email Signature Preview</div>
+        <div class="sig-panel-sub">Self-hosted photo &amp; LinkedIn icon on Cloudflare · Wired to your 4A card</div>
+      </div>
+      <div class="sig-controls">
+        <button class="ctrl-btn" id="sigLightBtn" aria-pressed="true" type="button">Mail Light</button>
+        <button class="ctrl-btn" id="sigDarkBtn" aria-pressed="false" type="button">Mail Dark</button>
+        <button class="ctrl-btn" id="copySigBtn" type="button">Copy HTML</button>
+      </div>
+    </div>
+
+    <div class="sig-canvas" id="sigCanvas" data-mail-mode="light">
+      <table id="emailSignatureMarkup" border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;font-family:Arial, Helvetica, sans-serif;max-width:520px;width:100%;">
+        <tbody>
+          <tr>
+            <td style="padding:0 20px 0 0;vertical-align:top;width:84px;" width="84">
+              <div style="width:76px;height:76px;border-radius:50%;overflow:hidden;background:#1e293b;display:block;border:2px solid #cbd5e1;">
+                <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+                  <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+                  <rect width="80" height="80" fill="url(#sg)"/>
+                  <circle cx="40" cy="31" r="14" fill="#94a3b8"/>
+                  <path d="M16 74c2-15 11-22 24-22s22 7 24 22" fill="#94a3b8"/>
+                </svg>
+              </div>
+            </td>
+            <td class="sig-divider" style="border-left:2px solid #cbd5e1;padding:2px 0 2px 20px;vertical-align:top;">
+              <div style="font-size:16px;font-weight:700;line-height:20px;color:#111827;" class="sig-name">Alex Mercer</div>
+              <div style="font-size:10px;font-weight:600;line-height:15px;color:#64748b;margin-top:2px;" class="sig-certs">MSc, GCIH, CISA, CISSP</div>
+              <div style="font-size:12px;font-weight:700;line-height:16px;color:#334155;margin-top:6px;margin-bottom:8px;" class="sig-role">Cyber Security Engineering &amp; Audit</div>
+              <div style="font-size:12px;line-height:18px;color:#475569;" class="sig-contact">
+                <a class="sig-link" href="tel:+15550102026" style="color:#475569;text-decoration:none;">+1 555 010 2026</a> &nbsp;·&nbsp;
+                <a class="sig-link" href="mailto:hello@example.com" style="color:#475569;text-decoration:none;">hello@example.com</a><br />
+                <a class="sig-link" href="https://example.com" style="color:#475569;text-decoration:none;">bio.example.com</a>
+              </div>
+              <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:10px;border-collapse:collapse;">
+                <tbody>
+                  <tr>
+                    <td style="padding-right:10px;vertical-align:middle;">
+                      <a class="sig-cta" href="https://bio.example.com/c/#demo-key" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1c1930;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;padding:6px 12px;border-radius:6px;">Save Contact ↗</a>
+                    </td>
+                    <td style="vertical-align:middle;">
+                      <a class="sig-li" href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;color:#475569;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #cbd5e1;padding:5px 9px;border-radius:6px;">in LinkedIn</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================
+    // 1. MULTI-PHOTO AVATAR CYCLER (DEMO PLACEHOLDERS)
+    // =========================================================
+    const demoPhotos = [
+      {
+        label: 'Portrait · 1/3',
+        svg: `<svg viewBox="0 0 100 100"><defs><linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="100" height="100" fill="url(#p1)"/><circle cx="50" cy="39" r="17" fill="#cbd5e1"/><path d="M19 92c3-19 14-27 31-27s28 8 31 27" fill="#cbd5e1"/></svg>`
+      },
+      {
+        label: 'Speaking · 2/3',
+        svg: `<svg viewBox="0 0 100 100"><defs><linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#134e4a"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="100" height="100" fill="url(#p2)"/><circle cx="50" cy="39" r="17" fill="#99f6e4"/><path d="M19 92c3-19 14-27 31-27s28 8 31 27" fill="#99f6e4"/></svg>`
+      },
+      {
+        label: 'Casual · 3/3',
+        svg: `<svg viewBox="0 0 100 100"><defs><linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#312e81"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect width="100" height="100" fill="url(#p3)"/><circle cx="50" cy="39" r="17" fill="#c7d2fe"/><path d="M19 92c3-19 14-27 31-27s28 8 31 27" fill="#c7d2fe"/></svg>`
+      }
+    ];
+    let photoIdx = 0;
+    const avatarSlot = document.getElementById('avatarSlot');
+    const photoCaption = document.getElementById('photoCaption');
+    const photoDots = document.querySelectorAll('.photo-dot');
+
+    function renderPhoto() {
+      avatarSlot.innerHTML = demoPhotos[photoIdx].svg;
+      photoCaption.textContent = demoPhotos[photoIdx].label;
+      photoDots.forEach((d, i) => d.classList.toggle('is-active', i === photoIdx));
+    }
+    renderPhoto();
+
+    document.getElementById('avatarCycleBtn').addEventListener('click', () => {
+      photoIdx = (photoIdx + 1) % demoPhotos.length;
+      renderPhoto();
+    });
+
+    // =========================================================
+    // 2. 3D CARD FLIP
+    // =========================================================
+    const flipper = document.getElementById('cardFlipper');
+    document.getElementById('flipToBackBtn').addEventListener('click', () => {
+      flipper.classList.add('is-flipped');
+    });
+    document.getElementById('flipToFrontBtn').addEventListener('click', () => {
+      flipper.classList.remove('is-flipped');
+    });
+
+    // =========================================================
+    // 3. HOLOGRAPHIC TILT (POINTER + MOBILE GYROSCOPE)
+    // =========================================================
+    const tiltEl = document.getElementById('cardTilt');
+    const root = document.documentElement;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!reducedMotion) {
+      tiltEl.addEventListener('pointermove', (e) => {
+        const rect = tiltEl.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width;
+        const y = (e.clientY - rect.top) / rect.height;
+        const rx = (0.5 - y) * 10;
+        const ry = (x - 0.5) * 10;
+        const angle = Math.round(90 + x * 90 + y * 45);
+        root.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+        root.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+        root.style.setProperty('--mx', `${Math.round(x * 100)}%`);
+        root.style.setProperty('--my', `${Math.round(y * 100)}%`);
+        root.style.setProperty('--holo-angle', `${angle}deg`);
+        root.style.setProperty('--holo-opacity', '0.52');
+      });
+
+      tiltEl.addEventListener('pointerleave', () => {
+        root.style.setProperty('--rx', '0deg');
+        root.style.setProperty('--ry', '0deg');
+        root.style.setProperty('--holo-opacity', '0.36');
+      });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma == null || e.beta == null) return;
+        const nx = Math.max(-1, Math.min(1, e.gamma / 30));
+        const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        root.style.setProperty('--rx', `${(-ny * 7).toFixed(2)}deg`);
+        root.style.setProperty('--ry', `${(nx * 7).toFixed(2)}deg`);
+        root.style.setProperty('--mx', `${Math.round((nx + 1) * 50)}%`);
+        root.style.setProperty('--my', `${Math.round((ny + 1) * 50)}%`);
+        root.style.setProperty('--holo-angle', `${Math.round(125 + nx * 60 + ny * 35)}deg`);
+      });
+    }
+
+    // =========================================================
+    // 4. TOAST & EMAIL SIGNATURE PREVIEW CONTROLS
+    // =========================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    document.getElementById('saveContactBtn').addEventListener('click', () => {
+      showToast('Demo: Generates in-memory .vcf with embedded photo');
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      showToast('Demo: Copied https://bio.example.com/c/#<key>');
+    });
+
+    document.querySelectorAll('[data-toast]').forEach((el) => {
+      el.addEventListener('click', () => showToast(`Demo: ${el.dataset.toast}`));
+    });
+
+    const sigCanvas = document.getElementById('sigCanvas');
+    const sigLightBtn = document.getElementById('sigLightBtn');
+    const sigDarkBtn = document.getElementById('sigDarkBtn');
+
+    function setMailMode(mode) {
+      sigCanvas.setAttribute('data-mail-mode', mode);
+      sigLightBtn.setAttribute('aria-pressed', String(mode === 'light'));
+      sigDarkBtn.setAttribute('aria-pressed', String(mode === 'dark'));
+      const isDark = mode === 'dark';
+      sigCanvas.querySelector('.sig-name').style.color = isDark ? '#f8fafc' : '#111827';
+      sigCanvas.querySelector('.sig-certs').style.color = isDark ? '#94a3b8' : '#64748b';
+      sigCanvas.querySelector('.sig-role').style.color = isDark ? '#e2e8f0' : '#334155';
+      sigCanvas.querySelector('.sig-contact').style.color = isDark ? '#cbd5e1' : '#475569';
+      sigCanvas.querySelector('.sig-divider').style.borderLeftColor = isDark ? '#334155' : '#cbd5e1';
+      sigCanvas.querySelectorAll('.sig-link').forEach((a) => {
+        a.style.color = isDark ? '#cbd5e1' : '#475569';
+      });
+      const cta = sigCanvas.querySelector('.sig-cta');
+      cta.style.background = isDark ? '#e2e8f0' : '#1c1930';
+      cta.style.color = isDark ? '#0f172a' : '#ffffff';
+      const li = sigCanvas.querySelector('.sig-li');
+      li.style.color = isDark ? '#e2e8f0' : '#475569';
+      li.style.borderColor = isDark ? '#475569' : '#cbd5e1';
+    }
+    sigLightBtn.addEventListener('click', () => setMailMode('light'));
+    sigDarkBtn.addEventListener('click', () => setMailMode('dark'));
+
+    document.getElementById('copySigBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById('emailSignatureMarkup').outerHTML);
+        showToast('Copied signature HTML to clipboard');
+      } catch {
+        showToast('Clipboard blocked in file:// — works in build output');
+      }
+    });
+  </script>
+</body>
+</html>

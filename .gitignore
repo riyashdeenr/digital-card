@@ -1,0 +1,25 @@
+# Private personal data, keys, and WKD binaries — NEVER commit
+config/card.json
+config/*.key
+config/*.asc
+config/*.bin
+config/*.png
+wkd/worker.js
+*.key
+.env
+.env.*
+
+# Local source photos & raw assets
+assets/
+photos/
+
+# Generated build output & local artifacts (QR codes with #key, rendered signatures)
+dist/
+out/
+
+# Dependencies & OS files
+node_modules/
+__pycache__/
+.venv/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Digital Card" />
+  <link rel="icon" type="image/png" href="__FAVICON_URL__" sizes="64x64" />
+  <link rel="apple-touch-icon" href="__APPLE_ICON_URL__" sizes="180x180" />
+  <title>Private Digital Card</title>
+  <style>
+    :root {
+      --mx: 50%;
+      --my: 50%;
+      --rx: 0deg;
+      --ry: 0deg;
+      --holo-angle: 125deg;
+      --holo-opacity: 0.36;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --radius-card: 24px;
+
+      --page-bg: radial-gradient(circle at 20% 0%, #ffffff 0%, #eef0f5 55%, #e3e6ee 100%);
+      --card-bg: linear-gradient(145deg, #ffffff 0%, #f7f8fb 55%, #f1f3f8 100%);
+      --card-border: rgba(15, 23, 42, 0.1);
+      --card-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), 0 4px 16px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+      --text-primary: #111318;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --accent: #111318;
+      --btn-ghost-bg: rgba(15, 23, 42, 0.04);
+      --btn-ghost-hover: rgba(15, 23, 42, 0.09);
+      --btn-ghost-border: rgba(15, 23, 42, 0.1);
+      --pill-bg: rgba(15, 23, 42, 0.045);
+      --pill-border: rgba(15, 23, 42, 0.09);
+      --divider: rgba(15, 23, 42, 0.08);
+      --holo-gradient: linear-gradient(
+        var(--holo-angle),
+        rgba(255, 255, 255, 0) 0%,
+        rgba(147, 197, 253, 0.38) 24%,
+        rgba(216, 180, 254, 0.4) 46%,
+        rgba(253, 186, 116, 0.34) 66%,
+        rgba(110, 231, 183, 0.34) 84%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      --seal-bg: radial-gradient(circle at var(--mx) var(--my), #ffffff 0%, #e8ecf4 62%, #d8deea 100%);
+      --seal-text: #1e2433;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--page-bg);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      padding: 20px 16px;
+      touch-action: pinch-zoom;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (max-height: 620px) {
+      html, body {
+        overflow-y: auto;
+        position: static;
+        height: auto;
+        min-height: 100dvh;
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    /* =========================================================
+       LOCKED / FALLBACK STATE (NO KEY OR INVALID KEY)
+       ========================================================= */
+    .locked-card {
+      width: 100%;
+      max-width: 380px;
+      border-radius: var(--radius-card);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      padding: 36px 26px;
+      text-align: center;
+    }
+
+    .locked-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+    }
+
+    .locked-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .locked-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================
+       3D FLIPPABLE CARD STAGE
+       ========================================================= */
+    .card-stage {
+      width: 100%;
+      max-width: 400px;
+      perspective: 1400px;
+    }
+
+    .card-tilt {
+      width: 100%;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 140ms ease-out;
+      touch-action: pinch-zoom;
+    }
+
+    .card-tilt.is-interactive {
+      transition: none;
+      will-change: transform;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      min-height: 576px;
+      transform-style: preserve-3d;
+      transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-flipper.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius-card);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+    }
+
+    .card-face--front {
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .card-face--back {
+      transform: rotateY(180deg);
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-flipper.is-flipped .card-face--front {
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card-flipper.is-flipped .card-face--back {
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    @keyframes holoAmbient {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes sealAmbient {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .holo-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        var(--holo-angle),
+        rgba(255, 255, 255, 0) 0%,
+        rgba(147, 197, 253, 0.42) 22%,
+        rgba(216, 180, 254, 0.46) 44%,
+        rgba(253, 186, 116, 0.38) 64%,
+        rgba(110, 231, 183, 0.4) 82%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      background-size: 220% 220%;
+      mix-blend-mode: multiply;
+      opacity: calc(var(--holo-opacity) * 0.78);
+      transition: opacity 260ms ease;
+      animation: holoAmbient 8s ease-in-out infinite;
+    }
+
+    .is-interactive .holo-sheen {
+      animation: none;
+      background-size: 100% 100%;
+    }
+
+    .holo-border {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      padding: 1.5px;
+      pointer-events: none;
+      background: var(--holo-gradient);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.9;
+    }
+
+    .card-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* =========================================================
+       TOP ROW: MULTI-PHOTO AVATAR + HOLOGRAPHIC GCM SEAL
+       ========================================================= */
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .avatar-btn {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      padding: 3px;
+      border: none;
+      background: var(--holo-gradient);
+      cursor: pointer;
+      transition: transform 200ms ease;
+    }
+
+    .avatar-btn:hover { transform: scale(1.04); }
+    .avatar-btn:active { transform: scale(0.97); }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #e5e7eb;
+    }
+
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .photo-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      opacity: 0.35;
+      transition: width 220ms ease, opacity 220ms ease, background 220ms ease;
+    }
+
+    .photo-dot.is-active {
+      width: 16px;
+      background: var(--accent);
+      opacity: 1;
+    }
+
+    .photo-caption {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .holo-seal {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--seal-bg);
+      border: 1px solid var(--card-border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .holo-seal::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(
+        from var(--holo-angle),
+        rgba(96, 165, 250, 0.65),
+        rgba(192, 132, 252, 0.65),
+        rgba(251, 191, 36, 0.55),
+        rgba(52, 211, 153, 0.65),
+        rgba(96, 165, 250, 0.65)
+      );
+      opacity: 0.62;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      animation: sealAmbient 12s linear infinite;
+    }
+
+    .is-interactive .holo-seal::before {
+      animation: none;
+    }
+
+    .holo-seal svg {
+      position: relative;
+      z-index: 1;
+      width: 74px;
+      height: 74px;
+      color: var(--seal-text);
+    }
+
+    /* =========================================================
+       IDENTITY BLOCK
+       ========================================================= */
+    .identity { margin-bottom: 18px; }
+
+    .name {
+      font-size: 22.5px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 6px;
+    }
+
+    .role {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    .certs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .cert-pill {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 8px rgba(22, 163, 74, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       PRIMARY CTA — DEEP DARK HOLOGRAPHIC METALLIC BUTTON
+       ========================================================= */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      appearance: none;
+      border: 1px solid rgba(196, 181, 253, 0.28);
+      border-radius: 14px;
+      padding: 14px 18px;
+      background:
+        linear-gradient(
+          var(--holo-angle),
+          rgba(56, 189, 248, 0.22) 0%,
+          rgba(168, 85, 247, 0.26) 35%,
+          rgba(244, 114, 182, 0.16) 62%,
+          rgba(52, 211, 153, 0.22) 100%
+        ),
+        linear-gradient(135deg, #121624 0%, #1c1930 48%, #112229 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow:
+        0 10px 26px rgba(17, 24, 39, 0.26),
+        0 1px 0 rgba(255, 255, 255, 0.16) inset;
+      transition: transform 160ms ease, box-shadow 200ms ease, filter 200ms ease;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--mx) var(--my),
+        rgba(224, 231, 255, 0.28) 0%,
+        rgba(192, 132, 252, 0.16) 28%,
+        rgba(45, 212, 191, 0.12) 52%,
+        transparent 75%
+      );
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .btn-primary > * { position: relative; z-index: 1; }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow:
+        0 14px 30px rgba(30, 27, 75, 0.34),
+        0 1px 0 rgba(255, 255, 255, 0.24) inset;
+    }
+
+    .btn-primary:active { transform: translateY(0) scale(0.99); }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--btn-ghost-border);
+      background: var(--btn-ghost-bg);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 160ms ease, transform 150ms ease;
+    }
+
+    .action-btn:hover {
+      background: var(--btn-ghost-hover);
+      transform: translateY(-1px);
+    }
+
+    .action-btn svg { width: 17px; height: 17px; opacity: 0.88; }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .domain-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .domain-link:hover { color: var(--text-primary); }
+
+    .flip-btn {
+      appearance: none;
+      border: 1px solid var(--btn-ghost-border);
+      background: var(--btn-ghost-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 160ms ease;
+    }
+
+    .flip-btn:hover { background: var(--btn-ghost-hover); }
+
+    /* =========================================================
+       BACK OF CARD (HIGH-CONTRAST QR + BIO + PGP STRIP)
+       ========================================================= */
+    .back-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .back-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .qr-frame {
+      margin: 4px auto 12px;
+      padding: 12px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      width: 196px;
+      height: 196px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .back-bio {
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    /* Compact PGP Key Box */
+    .pgp-box {
+      border-radius: 12px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .pgp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .pgp-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pgp-fp {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .pgp-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pgp-btn {
+      flex: 1;
+      appearance: none;
+      border: 1px solid var(--btn-ghost-border);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 160ms ease;
+    }
+
+    .pgp-btn:hover { background: #ffffff; }
+
+    .back-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .back-actions .flip-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111318;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 220ms ease;
+      z-index: 99;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-tilt, .avatar-btn, .btn-primary { transition: none !important; }
+      .card-flipper { transition: transform 280ms ease !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOCKED FALLBACK (SHOWN IF #KEY IS MISSING OR INVALID) -->
+  <section class="locked-card hidden" id="lockedView" aria-label="Locked card">
+    <div class="locked-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <h1 class="locked-title" id="lockedTitle">Private Digital Card</h1>
+    <p class="locked-desc" id="lockedDesc">
+      This contact card is end-to-end encrypted. Scan the QR code or tap the NFC card to unlock it locally on your device.
+    </p>
+  </section>
+
+  <!-- UNLOCKED 3D FLIPPABLE CARD -->
+  <main class="card-stage hidden" id="cardStage">
+    <div class="card-tilt" id="cardTilt">
+      <div class="card-flipper" id="cardFlipper">
+
+        <!-- ==================== FRONT ==================== -->
+        <section class="card-face card-face--front" aria-label="Digital card front">
+          <div class="holo-sheen" aria-hidden="true"></div>
+          <div class="holo-border" aria-hidden="true"></div>
+
+          <div class="card-content">
+            <div class="card-top">
+              <div class="avatar-wrap">
+                <button class="avatar-btn" id="avatarCycleBtn" type="button" title="Tap to switch photo" aria-label="Switch profile photo">
+                  <div class="avatar-inner">
+                    <img id="avatarImg" alt="Profile photo" />
+                  </div>
+                </button>
+                <div class="photo-dots" id="photoDots" aria-hidden="true"></div>
+                <span class="photo-caption" id="photoCaption"></span>
+              </div>
+
+              <div class="holo-seal" id="holoSealBtn" role="button" tabindex="0" title="AES-256-GCM Authenticated — Tap to enable tilt shimmer on iOS">
+                <svg viewBox="0 0 100 100" fill="none" aria-label="AES-256-GCM Verified Seal">
+                  <defs>
+                    <path id="sealCircle" d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
+                  </defs>
+                  <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="2 3" />
+                  <circle cx="50" cy="50" r="27" stroke="currentColor" stroke-opacity="0.35" stroke-width="1" />
+                  <text font-size="7.4" font-weight="700" letter-spacing="1.7" fill="currentColor" fill-opacity="0.88" font-family="ui-monospace, monospace">
+                    <textPath href="#sealCircle" startOffset="3%">AES-256-GCM • VERIFIED •</textPath>
+                  </text>
+                  <path d="M50 34L61 38.8V48.5C61 55.8 56.3 61.9 50 64.5C43.7 61.9 39 55.8 39 48.5V38.8L50 34Z" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.1" />
+                  <path d="M45.5 49.5L48.6 52.6L55 46" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="identity">
+              <h1 class="name" id="cardName"></h1>
+              <p class="role" id="cardRole"></p>
+              <div class="certs" id="cardCerts"></div>
+              <div class="meta-line">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Zero-Knowledge Card · Decrypted Locally</span>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="saveContactBtn" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <line x1="19" y1="8" x2="19" y2="14"/>
+                <line x1="22" y1="11" x2="16" y2="11"/>
+              </svg>
+              <span>Save Contact</span>
+            </button>
+
+            <div class="actions-grid" id="actionsGrid"></div>
+
+            <div class="card-footer">
+              <a class="domain-link" id="domainLink" target="_blank" rel="noopener noreferrer"></a>
+              <button class="flip-btn" id="flipToBackBtn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+                Flip for QR
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== BACK ==================== -->
+        <section class="card-face card-face--back" aria-label="Digital card back">
+          <div class="holo-sheen" aria-hidden="true"></div>
+          <div class="holo-border" aria-hidden="true"></div>
+
+          <div class="card-content">
+            <div class="back-header">
+              <span class="back-tag">SCAN TO CONNECT</span>
+              <span class="cert-pill">E2E ENCRYPTED</span>
+            </div>
+
+            <div class="qr-frame" id="qrFrame" aria-label="Scannable QR Code"></div>
+
+            <p class="back-bio" id="cardBio"></p>
+
+            <div class="pgp-box hidden" id="pgpBox">
+              <div class="pgp-head">
+                <span class="pgp-label">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  OpenPGP Public Key
+                </span>
+                <span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);">WKD Enabled</span>
+              </div>
+              <div class="pgp-fp" id="pgpFp"></div>
+              <div class="pgp-actions">
+                <button class="pgp-btn" id="copyPgpFpBtn" type="button">Copy Fingerprint</button>
+                <button class="pgp-btn" id="downloadPgpBtn" type="button">Download .asc</button>
+              </div>
+            </div>
+
+            <div class="back-actions">
+              <button class="flip-btn" id="copyLinkBtn" type="button">Copy Card Link</button>
+              <button class="flip-btn" id="flipToFrontBtn" type="button">↺ Flip Back</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Injected at build time — zero plaintext on server
+    const ENCRYPTED_BUNDLE = __ENCRYPTED_BUNDLE__;
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function b64urlToBytes(str) {
+      const pad = '='.repeat((4 - (str.length % 4)) % 4);
+      const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function showLocked(title, desc) {
+      document.getElementById('cardStage').classList.add('hidden');
+      document.getElementById('lockedView').classList.remove('hidden');
+      if (title) document.getElementById('lockedTitle').textContent = title;
+      if (desc) document.getElementById('lockedDesc').textContent = desc;
+    }
+
+    function buildVCard(p, vcfPhotoB64, pgp) {
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `N:${p.last_name || ''};${p.first_name || ''};;;`,
+        `FN:${p.full_name}`,
+      ];
+      if (p.nickname) lines.push(`NICKNAME:${p.nickname}`);
+      if (p.title) lines.push(`TITLE:${p.title}`);
+      if (p.phone) lines.push(`TEL;TYPE=CELL,VOICE:${p.phone}`);
+      if (p.email) lines.push(`EMAIL;TYPE=INTERNET:${p.email}`);
+      if (p.website) lines.push(`URL:${p.website}`);
+      if (p.linkedin) lines.push(`X-SOCIALPROFILE;TYPE=linkedin:${p.linkedin}`);
+      if (p.github) lines.push(`X-SOCIALPROFILE;TYPE=github:${p.github}`);
+
+      const notes = [];
+      if (p.credentials && p.credentials.length) notes.push(p.credentials.join(', '));
+      if (pgp && pgp.enabled && pgp.fingerprint) notes.push(`PGP: ${pgp.fingerprint}`);
+      if (notes.length) lines.push(`NOTE:${notes.join(' | ')}`);
+
+      if (vcfPhotoB64) {
+        lines.push(`PHOTO;ENCODING=b;TYPE=JPEG:${vcfPhotoB64}`);
+      }
+      lines.push('END:VCARD');
+      return lines.join('\r\n') + '\r\n';
+    }
+
+    function triggerDownload(content, mime, filename) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function renderCard(data) {
+      const p = data.profile;
+      document.title = p.full_name;
+      document.getElementById('cardName').textContent = p.full_name;
+      document.getElementById('cardRole').textContent = p.title;
+      document.getElementById('cardBio').textContent = p.bio || '';
+
+      // Credentials
+      const certsEl = document.getElementById('cardCerts');
+      certsEl.innerHTML = '';
+      (p.credentials || []).forEach((c) => {
+        const span = document.createElement('span');
+        span.className = 'cert-pill';
+        span.textContent = c;
+        certsEl.appendChild(span);
+      });
+
+      // Multi-photo avatar cycler
+      const photos = data.photos || [];
+      let photoIdx = 0;
+      const avatarImg = document.getElementById('avatarImg');
+      const photoDots = document.getElementById('photoDots');
+      const photoCaption = document.getElementById('photoCaption');
+
+      photoDots.innerHTML = '';
+      photos.forEach(() => {
+        const d = document.createElement('span');
+        d.className = 'photo-dot';
+        photoDots.appendChild(d);
+      });
+
+      function updatePhoto() {
+        if (!photos.length) return;
+        const item = photos[photoIdx];
+        avatarImg.src = item.data_uri;
+        avatarImg.alt = `${p.full_name} — ${item.label}`;
+        photoCaption.textContent = photos.length > 1 ? `${item.label} · ${photoIdx + 1}/${photos.length}` : '';
+        Array.from(photoDots.children).forEach((dot, idx) => {
+          dot.classList.toggle('is-active', idx === photoIdx);
+        });
+      }
+      updatePhoto();
+      if (photos.length > 1) {
+        document.getElementById('avatarCycleBtn').addEventListener('click', () => {
+          photoIdx = (photoIdx + 1) % photos.length;
+          updatePhoto();
+        });
+      }
+
+      // Save Contact (.vcf in-memory)
+      const vcfText = buildVCard(p, data.vcf_photo_b64, data.pgp);
+      const vcfSlug = (p.nickname || p.first_name || 'contact').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      document.getElementById('saveContactBtn').addEventListener('click', () => {
+        triggerDownload(vcfText, 'text/vcard;charset=utf-8', `${vcfSlug}.vcf`);
+        showToast('Contact card ready to save');
+      });
+
+      // Quick Actions (Call, WhatsApp, Email, LinkedIn, GitHub)
+      const actions = [];
+      if (p.phone) {
+        actions.push({
+          label: 'Call',
+          href: `tel:${p.phone.replace(/\s+/g, '')}`,
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`
+        });
+      }
+      if (p.whatsapp) {
+        actions.push({
+          label: 'WhatsApp',
+          href: `https://wa.me/${p.whatsapp.replace(/[^0-9]/g, '')}`,
+          external: true,
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`
+        });
+      }
+      if (p.email) {
+        actions.push({
+          label: 'Email',
+          href: `mailto:${p.email}`,
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`
+        });
+      }
+      if (p.linkedin) {
+        actions.push({
+          label: 'LinkedIn',
+          href: p.linkedin,
+          external: true,
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>`
+        });
+      }
+      if (p.github) {
+        actions.push({
+          label: 'GitHub',
+          href: p.github,
+          external: true,
+          svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>`
+        });
+      }
+
+      const actionsGrid = document.getElementById('actionsGrid');
+      actionsGrid.style.gridTemplateColumns = `repeat(${actions.length}, 1fr)`;
+      actionsGrid.innerHTML = '';
+      actions.forEach((act) => {
+        const a = document.createElement('a');
+        a.className = 'action-btn';
+        a.href = act.href;
+        if (act.external) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        a.innerHTML = `${act.svg}<span>${act.label}</span>`;
+        actionsGrid.appendChild(a);
+      });
+
+      // Website footer link
+      const domainLink = document.getElementById('domainLink');
+      domainLink.href = p.website || '#';
+      domainLink.textContent = `${p.website_label || p.website} ↗`;
+
+      // Real scannable QR SVG on Back
+      document.getElementById('qrFrame').innerHTML = data.qr_svg;
+
+      // PGP Strip on Back
+      if (data.pgp && data.pgp.enabled) {
+        document.getElementById('pgpBox').classList.remove('hidden');
+        document.getElementById('pgpFp').textContent = data.pgp.fingerprint;
+        document.getElementById('copyPgpFpBtn').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(data.pgp.fingerprint);
+            showToast('PGP fingerprint copied');
+          } catch {
+            showToast('Copy failed — select manually');
+          }
+        });
+        document.getElementById('downloadPgpBtn').addEventListener('click', () => {
+          triggerDownload(
+            data.pgp.public_key_armored,
+            'application/pgp-keys;charset=utf-8',
+            data.pgp.download_filename || 'public.asc'
+          );
+          showToast('Downloaded OpenPGP public key (.asc)');
+        });
+      }
+
+      // Copy Card Link
+      document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast('Card link copied');
+        } catch {
+          showToast('Copy failed — copy from address bar');
+        }
+      });
+
+      // 3D Flip
+      const flipper = document.getElementById('cardFlipper');
+      document.getElementById('flipToBackBtn').addEventListener('click', () => flipper.classList.add('is-flipped'));
+      document.getElementById('flipToFrontBtn').addEventListener('click', () => flipper.classList.remove('is-flipped'));
+
+      // Holographic Tilt (Desktop Pointer + Touch Drag + Mobile Gyroscope with iOS Permission)
+      const tiltEl = document.getElementById('cardTilt');
+      const sealBtn = document.getElementById('holoSealBtn');
+      const root = document.documentElement;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let gyroActive = false;
+
+      function applyHolo(nx, ny, boostOpacity) {
+        // nx, ny in [-1, 1]
+        const rx = -ny * 9;
+        const ry = nx * 9;
+        const mx = Math.round((nx + 1) * 50);
+        const my = Math.round((ny + 1) * 50);
+        const angle = Math.round(115 + nx * 75 + ny * 45);
+        root.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+        root.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+        root.style.setProperty('--mx', `${mx}%`);
+        root.style.setProperty('--my', `${my}%`);
+        root.style.setProperty('--holo-angle', `${angle}deg`);
+        root.style.setProperty('--holo-opacity', String(boostOpacity));
+      }
+
+      function attachGyro() {
+        if (gyroActive) return;
+        gyroActive = true;
+        tiltEl.classList.add('is-interactive');
+        window.addEventListener('deviceorientation', (e) => {
+          if (e.gamma == null || e.beta == null) return;
+          const nx = Math.max(-1, Math.min(1, e.gamma / 28));
+          const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
+          applyHolo(nx, ny, 0.72);
+        });
+      }
+
+      if (!reducedMotion) {
+        // Desktop pointer hover
+        tiltEl.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          tiltEl.classList.add('is-interactive');
+          const rect = tiltEl.getBoundingClientRect();
+          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+          applyHolo(nx, ny, 0.6);
+        });
+
+        tiltEl.addEventListener('pointerleave', () => {
+          if (gyroActive) return;
+          tiltEl.classList.remove('is-interactive');
+          root.style.setProperty('--rx', '0deg');
+          root.style.setProperty('--ry', '0deg');
+          root.style.setProperty('--holo-opacity', '0.38');
+        });
+
+        // Mobile touch-drag shimmer (works immediately with zero permissions)
+        tiltEl.addEventListener('touchmove', (e) => {
+          if (!e.touches.length) return;
+          tiltEl.classList.add('is-interactive');
+          const t = e.touches[0];
+          const rect = tiltEl.getBoundingClientRect();
+          const nx = Math.max(-1, Math.min(1, ((t.clientX - rect.left) / rect.width) * 2 - 1));
+          const ny = Math.max(-1, Math.min(1, ((t.clientY - rect.top) / rect.height) * 2 - 1));
+          applyHolo(nx, ny, 0.72);
+        }, { passive: true });
+
+        tiltEl.addEventListener('touchend', () => {
+          if (gyroActive) return;
+          tiltEl.classList.remove('is-interactive');
+          root.style.setProperty('--rx', '0deg');
+          root.style.setProperty('--ry', '0deg');
+          root.style.setProperty('--holo-opacity', '0.38');
+        });
+
+        // Gyroscope: auto-attach on Android, tap seal to request permission on iOS 13+
+        const needsIOSPerm =
+          typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function';
+
+        if (!needsIOSPerm && 'DeviceOrientationEvent' in window) {
+          window.addEventListener('deviceorientation', (e) => {
+            if (e.gamma == null || e.beta == null) return;
+            if (!gyroActive) {
+              gyroActive = true;
+              tiltEl.classList.add('is-interactive');
+            }
+            const nx = Math.max(-1, Math.min(1, e.gamma / 28));
+            const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 28));
+            applyHolo(nx, ny, 0.72);
+          });
+        }
+
+        if (sealBtn) {
+          const requestTilt = async () => {
+            if (needsIOSPerm) {
+              try {
+                const res = await DeviceOrientationEvent.requestPermission();
+                if (res === 'granted') {
+                  attachGyro();
+                  showToast('Live holographic tilt enabled');
+                } else {
+                  showToast('Motion permission declined');
+                }
+              } catch {
+                showToast('Tilt unavailable on this browser');
+              }
+            } else {
+              showToast('AES-256-GCM integrity verified');
+            }
+          };
+          sealBtn.addEventListener('click', requestTilt);
+        }
+      }
+
+      document.getElementById('lockedView').classList.add('hidden');
+      document.getElementById('cardStage').classList.remove('hidden');
+    }
+
+    async function unlock() {
+      const fragment = window.location.hash.slice(1).trim();
+      if (!fragment) {
+        showLocked();
+        return;
+      }
+      if (!window.crypto || !window.crypto.subtle) {
+        showLocked(
+          'Secure Context Required',
+          'Open this card over HTTPS (or http://localhost) so your browser can run Web Crypto AES-256-GCM decryption.'
+        );
+        return;
+      }
+      try {
+        const keyBytes = b64urlToBytes(fragment);
+        const ivBytes = b64urlToBytes(ENCRYPTED_BUNDLE.iv);
+        const ctBytes = b64urlToBytes(ENCRYPTED_BUNDLE.ct);
+        const cryptoKey = await crypto.subtle.importKey(
+          'raw',
+          keyBytes,
+          { name: 'AES-GCM' },
+          false,
+          ['decrypt']
+        );
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: ivBytes },
+          cryptoKey,
+          ctBytes
+        );
+        const jsonStr = new TextDecoder().decode(plainBuf);
+        renderCard(JSON.parse(jsonStr));
+      } catch {
+        showLocked(
+          'Invalid or Expired Card',
+          'The decryption key in this link is invalid or has been rotated.'
+        );
+      }
+    }
+
+    window.addEventListener('hashchange', unlock);
+    unlock();
+  </script>
+</body>
+</html>
